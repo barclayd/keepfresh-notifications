@@ -1,4 +1,4 @@
-import { getRelativeExpiry } from '@/utils/date';
+import { getDisplayName } from '@/utils/product';
 
 export type InventoryItemForNotification = {
   id: number;
@@ -90,9 +90,28 @@ export const groupItemsByUser = (
   return Array.from(userMap.values());
 };
 
-export const buildNotificationBody = (
+const getTimeLeft = (daysUntilExpiry: number): string => {
+  switch (daysUntilExpiry) {
+    case 0:
+      return 'Expires today';
+    case 1:
+      return 'Expires tomorrow';
+    default:
+      return `${daysUntilExpiry} days left`;
+  }
+};
+
+/** An Apple Watch banner fits about 20 characters a line, so the food goes in the title and the time starts the body. */
+export const buildNotificationAlert = (
   item: InventoryItemForNotification,
   daysUntilExpiry: number,
-): string => {
-  return `${item.product.name} (${item.product.brand}), in your ${item.storageLocation.toLowerCase()}, expires ${getRelativeExpiry(daysUntilExpiry)}`;
+): { title: string; body: string } => {
+  const place =
+    item.storageLocation.charAt(0).toUpperCase() +
+    item.storageLocation.slice(1);
+
+  return {
+    title: getDisplayName(item.product.name, item.product.brand),
+    body: `${getTimeLeft(daysUntilExpiry)} · ${place}`,
+  };
 };
