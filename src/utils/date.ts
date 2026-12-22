@@ -50,26 +50,6 @@ export const getOpenedExpiryDate = ({
   return getRelativeDate(daysUntilOpenedExpiry);
 };
 
-export const getRelativeExpiry = (
-  daysOffset: number,
-  locale: string = 'en-GB',
-): string => {
-  switch (daysOffset) {
-    case 0:
-      return 'today';
-    case 1:
-      return 'tomorrow';
-    default: {
-      const date = new Date();
-      date.setDate(date.getDate() + daysOffset);
-      const dayOfWeek = new Intl.DateTimeFormat(locale, {
-        weekday: 'long',
-      }).format(date);
-      return `on ${dayOfWeek}`;
-    }
-  }
-};
-
 const getRelativeDate = (daysOffset: number) => {
   const date = new Date();
   date.setDate(date.getDate() + daysOffset);

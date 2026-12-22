@@ -16,8 +16,7 @@ import type { HonoEnvironment } from '@/types/hono';
 import type { StorageLocationDb } from '@/utils/category';
 import { getOpenedExpiryDate } from '@/utils/date';
 import { getSuggestions } from '@/utils/inventory-item';
-import { buildNotificationBody, groupItemsByUser } from '@/utils/notification';
-import { truncate } from '@/utils/product';
+import { buildNotificationAlert, groupItemsByUser } from '@/utils/notification';
 import { sendWithRetry } from '@/utils/retry';
 
 const app = new Hono<HonoEnvironment>();
@@ -34,11 +33,7 @@ app.get('/health', (c) =>
   }),
 );
 
-const sendExpiryNotifications = async (
-  daysOffset: number,
-  titleEmoji: string,
-  titleText: string,
-): Promise<void> => {
+const sendExpiryNotifications = async (daysOffset: number): Promise<void> => {
   const supabase = createClient<Database>(
     env.SUPABASE_URL,
     env.SUPABASE_SERVICE_ROLE,
@@ -178,9 +173,7 @@ const sendExpiryNotifications = async (
 
   const allNotifications = userNotificationGroups.flatMap((userGroup) => {
     return userGroup.items.flatMap((item) => {
-      const body = buildNotificationBody(item, daysOffset);
-
-      const title = `${titleEmoji} ${truncate(item.product.name, 12)} ${titleText}`;
+      const alert = buildNotificationAlert(item, daysOffset);
 
       console.log(`name: ${item.product.name}`);
       console.log(`status: ${item.status}`);
@@ -191,7 +184,7 @@ const sendExpiryNotifications = async (
         sendWithRetry(async () => {
           await apnsClient.send(
             new Notification(deviceToken, {
-              alert: { title, body },
+              alert,
               badge: 1,
               sound: 'default',
               mutableContent: true,
@@ -238,10 +231,10 @@ export default {
   ): Promise<void> {
     switch (event.cron) {
       case '0 7 * * *':
-        await sendExpiryNotifications(0, '🚨', 'expires today');
+        await sendExpiryNotifications(0);
         break;
       case '0 18 * * *':
-        await sendExpiryNotifications(2, '⚠️', 'expires in 2 days');
+        await sendExpiryNotifications(2);
         break;
       default:
         console.error('Unknown cron trigger:', event.cron);
